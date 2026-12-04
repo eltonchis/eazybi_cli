@@ -84,7 +84,7 @@ class EazyBiCli:
                 command=' '.join(command)
                 ) from exc
             
-    def run_command(self, command: list[str]) -> str:
+    def run_command(self, command: list[str], retry: int = 0) -> str:
         """ Run a eazyBI CLI command and return its stdout.
 
         Args:
@@ -111,10 +111,13 @@ class EazyBiCli:
                 command=' '.join(command),
                 ) from exc
         except subprocess.TimeoutExpired as exc:
-            raise EazyBiCliError(
-                f"Command timed out after {self.timeout} seconds: {' '.join(command)}",
-                command=' '.join(command),
-                ) from exc
+            if retry < 5:
+                return self.run_command(self, command, retry + 1)
+            else:
+                raise EazyBiCliError(
+                    f"Command timed out after {self.timeout} seconds: {' '.join(command)}",
+                    command=' '.join(command),
+                    ) from exc
         except subprocess.CalledProcessError as exc:
             raise EazyBiCliError(
                 f"Error: {exc.stderr}, Command failed with exit code {exc.returncode}: {' '.join(command)}",
